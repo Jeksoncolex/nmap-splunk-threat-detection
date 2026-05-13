@@ -22,7 +22,7 @@ This project demonstrates a production-grade security engineering workflow: exec
 * **Network Scanner:** Nmap 7.95 (Deployed on a Kali Linux instance)
 * **SIEM Platform:** Splunk Enterprise (Hosted locally on macOS architecture)
 * **Hypervisor / Virtual Environment:** VMware Fusion
-* **Target Network:** Isolated virtual private host-only subnet (Simulating a enterprise zone)
+* **Target Network:** Isolated virtual private host-only subnet (Simulating an enterprise zone)
 * **Log Structures:** Structured XML payloads converted to custom Splunk source types (`sourcetype=Nmap_logs`)
 
 ---
@@ -37,14 +37,14 @@ To identify active endpoints across the designated network space without trigger
 ```bash
 nmap -sn 192.168.1.95/24
 ```
-![Nmap Host Discovery](./images/nmap-host-discovery.png)
+![Nmap Host Discovery](./screenshots/nmap-host-discovery.png)
 
 #### Phase 2: Target Port Range Analysis
 Following host identification, an optimized port probe was directed at a target endpoint to verify top-tier entry channels:
 ```bash
 nmap -p 1-1000 192.168.1.95
 ```
-![Nmap Port Range Scan](./images/nmap-port-range-scan.png)
+![Nmap Port Range Scan](./screenshots/nmap-port-range-scan.png)
 
 #### Phase 3: Comprehensive Service/OS Enumeration & Structured Export
 To gather deep diagnostic markers—including application version strings, device characteristics, and underlying operating systems—an aggressive, version-detecting scan was formatted and printed to a structured XML document for platform ingestion:
@@ -55,14 +55,12 @@ nmap -sV -O -A -oX nmap_results.xml 192.168.1.95/24
 ### 4.2 Cross-Platform Data Pipeline Integration
 To transition raw forensic telemetry out of the testing sandbox, a shared filesystem mount was established within VMware Fusion between the Kali Linux guest OS and the macOS host system. This setup routed the generated `nmap_results.xml` directly into a staging directory for ingestion.
 
-![macOS File Transfer Pipeline](./images/macos-file-transfer.png)
-
 ### 4.3 Data Ingestion & Index Engineering
 1. **Access Control:** Logged into the Splunk Enterprise Web Interface (`http://localhost:8000`).
 2. **Ingestion Workflow:** Navigated through **Settings** → **Add Data** → **Upload**.
 3. **Parsing Rules:** Uploaded the extracted `nmap_results.xml` data asset, mapping it to a dedicated index (`nmap_index`) and declaring a distinct source type constraint (`sourcetype = Nmap_logs`) to bypass raw text field truncation.
 
-![Splunk XML Ingestion Verification](./images/splunk-xml-ingestion.png)
+![Splunk XML Ingestion Verification](./screenshots/splunk-xml-ingestion.png)
 
 ---
 
@@ -75,16 +73,17 @@ This query parses and extracts nested event blocks containing confirmed `"open"`
 ```spl
 source="nmap_results.xml" host="Jekson-PC.local" index="nmap_" "open"
 ```
-![Splunk Open Port Processing](./images/splunk-event-details.png)
+![Splunk Open Port Processing](./screenshots/splunk-event-details.png)
 
 ### Query 2: Fingerprinting Service Component & Protocol Varieties
 This logic extracts and categorizes operational banners, such as web service daemons (`http`), Universal Plug and Play frameworks (`upnp`), or virtual machine network protocols (`vce`), helping security teams assess vulnerable open software banners:
 ```spl
 index="nmap_index" sourcetype="Nmap_logs" "portprotocol"
 
+
 | table host, portid, service_name, product, version
 ```
-![Splunk Service Banner Extraction](./images/splunk-service-detection.png)
+![Splunk Service Banner Extraction](./screenshots/splunk-service-detection.png)
 
 ---
 
